@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gartenkalender &mdash; Andreas Sander</title>
+<style>
+  :root {
+    --jan: #b3cde3; --feb: #a4b8d1; --mar: #8fbf7f;
+    --apr: #a8d5a2; --may: #c2e699; --jun: #e6f5a0;
+    --jul: #fff3b0; --aug: #ffe08a; --sep: #fdc97a;
+    --oct: #f4a97b; --nov: #d4a88e; --dec: #bfbfbf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 4px;
+    color: #90ee90;
+    letter-spacing: 2px;
+  }
+  .author {
+    text-align: center;
+    color: #888;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+  }
+
+  /* Search */
+  .search-wrap {
+    max-width: 480px;
+    margin: 0 auto 28px;
+    position: relative;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    border: 1px solid #333;
+    border-radius: 24px;
+    background: #16213e;
+    color: #e0e0e0;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .search-wrap input::placeholder { color: #666; }
+  .search-wrap input:focus { border-color: #90ee90; }
+  .search-wrap .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #666;
+    font-size: 1rem;
+    pointer-events: none;
+  }
+  .search-wrap .clear-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: none;
+    padding: 2px 6px;
+    border-radius: 50%;
+  }
+  .search-wrap .clear-btn:hover { color: #e0e0e0; }
+  .search-wrap .clear-btn.visible { display: block; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .month {
+    background: #16213e;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+    transition: transform .15s, opacity .2s;
+  }
+  .month:hover { transform: translateY(-3px); }
+  .month.hidden { display: none; }
+  .month-header {
+    padding: 14px 18px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .month-header .icon { font-size: 1.4rem; }
+  .m1  .month-header { background: var(--jan); color: #1a1a2e; }
+  .m2  .month-header { background: var(--feb); color: #1a1a2e; }
+  .m3  .month-header { background: var(--mar); color: #1a1a2e; }
+  .m4  .month-header { background: var(--apr); color: #1a1a2e; }
+  .m5  .month-header { background: var(--may); color: #1a1a2e; }
+  .m6  .month-header { background: var(--jun); color: #1a1a2e; }
+  .m7  .month-header { background: var(--jul); color: #1a1a2e; }
+  .m8  .month-header { background: var(--aug); color: #1a1a2e; }
+  .m9  .month-header { background: var(--sep); color: #1a1a2e; }
+  .m10 .month-header { background: var(--oct); color: #1a1a2e; }
+  .m11 .month-header { background: var(--nov); color: #1a1a2e; }
+  .m12 .month-header { background: var(--dec); color: #1a1a2e; }
+  .tasks { padding: 12px 16px 16px; }
+  .task {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #0f3460;
+    border-left: 4px solid;
+    font-size: 0.88rem;
+    transition: opacity .2s;
+  }
+  .task:last-child { margin-bottom: 0; }
+  .task.dimmed { opacity: 0.2; }
+  .task .label {
+    font-weight: 600;
+    display: inline-block;
+    margin-bottom: 2px;
+    font-size: 0.78rem;
+    padding: 1px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  /* category colors */
+  .cat-baum   { border-color: #6b8e23; }
+  .cat-baum .label { background: #6b8e23; color: #fff; }
+  .cat-beet   { border-color: #cd853f; }
+  .cat-beet .label { background: #cd853f; color: #fff; }
+  .cat-teich  { border-color: #4682b4; }
+  .cat-teich .label { background: #4682b4; color: #fff; }
+  .cat-rasen  { border-color: #32cd32; }
+  .cat-rasen .label { background: #32cd32; color: #1a1a2e; }
+  .cat-pflanze { border-color: #da70d6; }
+  .cat-pflanze .label { background: #da70d6; color: #1a1a2e; }
+  .cat-ernte  { border-color: #ff6347; }
+  .cat-ernte .label { background: #ff6347; color: #fff; }
+  .cat-pflege { border-color: #ffa500; }
+  .cat-pflege .label { background: #ffa500; color: #1a1a2e; }
+  .cat-tier   { border-color: #778899; }
+  .cat-tier .label { background: #778899; color: #fff; }
+
+  .task .desc { color: #c8d6e5; }
+
+  .today-marker {
+    display: inline-block;
+    background: #ff4757;
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 1px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .5; }
+  }
+
+  .no-results {
+    text-align: center;
+    color: #666;
+    padding: 40px 20px;
+    font-size: 0.95rem;
+    display: none;
+  }
+
+  footer {
+    text-align: center;
+    color: #555;
+    margin-top: 40px;
+    padding: 16px;
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Gartenkalender</h1>
+<p class="author">von Andreas Sander</p>
+
+<div class="search-wrap">
+  <span class="search-icon">&#128269;</span>
+  <input type="text" id="search" placeholder="Suchen &hellip; z.B. Weinrebe, Teich, Kompost" autocomplete="off">
+  <button class="clear-btn" id="clearBtn" title="Suche leeren">&times;</button>
+</div>
+
+<div class="grid" id="grid">
+
+  <!-- JANUAR -->
+  <div class="month m1">
+    <div class="month-header"><span class="icon">&#10052;</span> Januar</div>
+    <div class="tasks">
+      <div class="task cat-tier">
+        <span class="label">Tiere</span>
+        <div class="desc">Vogelfutter: Kokosfett schmelzen, 1:2 mit Haferflocken/W&uuml;rmern/Erdn&uuml;ssen mischen, in Formen pressen</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEBRUAR -->
+  <div class="month m2">
+    <div class="month-header"><span class="icon">&#10052;</span> Februar</div>
+    <div class="tasks">
+      <div class="task cat-baum">
+        <span class="label">Baum</span>
+        <div class="desc"><strong>Apfelb&auml;ume</strong> schneiden (nach Frost). Gr&ouml;&szlig;ere Schnittwunden mit Wundverschluss versiegeln.</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Weinrebe</strong> schneiden: Mitte Februar nach Frost. Einen Trieb als Hauptast umleiten, anderen nah am Kopf k&uuml;rzen.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- M&Auml;RZ -->
+  <div class="month m3">
+    <div class="month-header"><span class="icon">&#127793;</span> M&auml;rz</div>
+    <div class="tasks">
+      <div class="task cat-baum">
+        <span class="label">Baum</span>
+        <div class="desc"><strong>Mirabelle</strong> schneiden: 3&ndash;4 Leit&auml;ste im ~45&deg;-Winkel beibehalten, Wundverschluss auftragen.</div>
+      </div>
+      <div class="task cat-beet">
+        <span class="label">Beet</span>
+        <div class="desc"><strong>Hochbeet</strong> vorbereiten (Ende M&auml;rz): mit Mistgabel lockern, Bokashi einarbeiten, zur&uuml;ckharken, Bodenaktivator obenauf.</div>
+      </div>
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich-Schlick</strong> mit Rundrechen entfernen (M&auml;rz).</div>
+      </div>
+      <div class="task cat-pflege">
+        <span class="label">Pflege</span>
+        <div class="desc"><strong>Pumpe</strong> zusammenbauen: Schlauch zur&uuml;ckf&auml;deln (Seil im Loch nutzen).</div>
+      </div>
+      <div class="task cat-beet">
+        <span class="label">Beet</span>
+        <div class="desc"><strong>Aussaaterde</strong> herstellen: Saaterde, Bio-Erde, Gartenerde mischen + wei&szlig;e Flocken. Dann im Topf &uuml;ber Feuer sterilisieren (10 Min nach wei&szlig;em Dampf).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APRIL -->
+  <div class="month m4">
+    <div class="month-header"><span class="icon">&#127793;</span> April</div>
+    <div class="tasks">
+      <div class="task cat-pflege">
+        <span class="label">Pflege</span>
+        <div class="desc"><strong>Kompost</strong> umsetzen (April/Mai): &Auml;ltesten Kompost (rechts) sieben, linken nach rechts mit Gesteinsmehl-Schichten, linken aus Mitte nachf&uuml;llen mit Stroh/Asche/Gesteinsmehl/EM.</div>
+      </div>
+      <div class="task cat-baum">
+        <span class="label">Baum</span>
+        <div class="desc"><strong>Kirschb&auml;ume</strong>: &Auml;ste zum Schneiden markieren (Fr&uuml;hjahr).</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Bananenstaude</strong> auspacken &amp; d&uuml;ngen: ~150g Osmocode + FloraGard Spezialerde, kr&auml;ftig gie&szlig;en.</div>
+      </div>
+      <div class="task cat-ernte">
+        <span class="label">Ernte</span>
+        <div class="desc"><strong>Rhabarber</strong>-Ernte beginnt (rausbrechen, NICHT schneiden).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAI -->
+  <div class="month m5">
+    <div class="month-header"><span class="icon">&#127800;</span> Mai</div>
+    <div class="tasks">
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich</strong> mit EM-Chiemgau-Mischung behandeln (1&times; im Fr&uuml;hjahr, mit Gie&szlig;kannen eingie&szlig;en).</div>
+      </div>
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich</strong> Algen mit breitem Rechen entfernen (ab Mai). Ende Mai: EM-Dongos + Fl&uuml;ssigkeit zugeben.</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Rhododendron</strong>: erste Bl&uuml;ten abdrehen (Mitte Mai). Mit Schwefel und Rhododendron-Erde d&uuml;ngen.</div>
+      </div>
+      <div class="task cat-pflege">
+        <span class="label">Pflege</span>
+        <div class="desc"><strong>Kompost</strong> umsetzen (sp&auml;testens Mai), falls nicht im April erledigt.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JUNI -->
+  <div class="month m6">
+    <div class="month-header"><span class="icon">&#9728;</span> Juni</div>
+    <div class="tasks">
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Weinrebe</strong>: Mehltau-Spritzung starten (5% Natron-L&ouml;sung, wenn Triebe 15&ndash;20 cm lang). Alle ~2 Wochen wiederholen.</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Weinrebe</strong>: Zuckerrohrmelasse auftragen (100 ml / 10 l Wasser) nach der Bl&uuml;te.</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Bananenstaude</strong>: Aminofert-D&uuml;ngung (Juni-Rhythmus).</div>
+      </div>
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich-Schlick</strong> mit Rundrechen entfernen (Juni).</div>
+      </div>
+      <div class="task cat-ernte">
+        <span class="label">Ernte</span>
+        <div class="desc"><strong>Rhabarber</strong>-Ernte (letzte Chance &ndash; Ernte endet Ende Juni).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JULI -->
+  <div class="month m7">
+    <div class="month-header"><span class="icon">&#9728;</span> Juli</div>
+    <div class="tasks">
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Weinrebe</strong>: Mehltau-Spritzung fortsetzen (alle ~2 Wochen).</div>
+      </div>
+      <div class="task cat-ernte">
+        <span class="label">Ernte</span>
+        <div class="desc"><strong>Kirschsaft</strong> einkochen: Kirschen putzen, entkernen, entsaften, Zucker zugeben, bei 75&ndash;80 &deg;C kochen, in sterilisierte Flaschen f&uuml;llen.</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Buchsbaum</strong>: Buchsbaumz&uuml;nsler-Raupen suchen &amp; mit Spritzmittel bek&auml;mpfen (Ende Juli).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUGUST -->
+  <div class="month m8">
+    <div class="month-header"><span class="icon">&#9728;</span> August</div>
+    <div class="tasks">
+      <div class="task cat-baum">
+        <span class="label">Baum</span>
+        <div class="desc"><strong>Kirschb&auml;ume</strong>: markierte &Auml;ste nach der Ernte schneiden (Anfang August).</div>
+      </div>
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Buchsbaum</strong>: Buchsbaumz&uuml;nsler kontrollieren &amp; spritzen (August).</div>
+      </div>
+      <div class="task cat-rasen">
+        <span class="label">Rasen</span>
+        <div class="desc"><strong>Rasen d&uuml;ngen</strong> (Mitte August): Streuwagen Stufe 13&ndash;15. Bei Trockenheit t&auml;glich gie&szlig;en. Vor erwartetem Regen d&uuml;ngen.</div>
+      </div>
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich</strong>: Segel/Abdeckung &uuml;ber den Teich spannen.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEPTEMBER -->
+  <div class="month m9">
+    <div class="month-header"><span class="icon">&#127810;</span> September</div>
+    <div class="tasks">
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Buchsbaum</strong>: zweite Kontrolle &amp; Spritzung gegen Z&uuml;nsler (Ende September).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OKTOBER -->
+  <div class="month m10">
+    <div class="month-header"><span class="icon">&#127810;</span> Oktober</div>
+    <div class="tasks">
+      <div class="task cat-teich">
+        <span class="label">Teich</span>
+        <div class="desc"><strong>Teich winterfest</strong> machen: Teichpflanzen auf 5 cm &uuml;ber Wasser k&uuml;rzen, Seerosen rausnehmen &amp; teilen, Gr&auml;ser schneiden.</div>
+      </div>
+      <div class="task cat-beet">
+        <span class="label">Beet</span>
+        <div class="desc"><strong>Hochbeet</strong>: 1:6 Milch-Mischung gegen Mehltau spr&uuml;hen.</div>
+      </div>
+      <div class="task cat-pflege">
+        <span class="label">Pflege</span>
+        <div class="desc"><strong>Pumpe</strong> abbauen: Griff abmontieren, Oberteil abnehmen, Schlauch rausziehen, sp&uuml;len, in 3&ndash;4 Schlaufen aufwickeln.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOVEMBER -->
+  <div class="month m11">
+    <div class="month-header"><span class="icon">&#127810;</span> November</div>
+    <div class="tasks">
+      <div class="task cat-pflanze">
+        <span class="label">Pflanze</span>
+        <div class="desc"><strong>Bananenstaude</strong> Winterschutz: 3 Strohballen, Holzpf&auml;hle mit Tuch umwickeln.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEZEMBER -->
+  <div class="month m12">
+    <div class="month-header"><span class="icon">&#10052;</span> Dezember</div>
+    <div class="tasks">
+      <div class="task cat-tier">
+        <span class="label">Tiere</span>
+        <div class="desc"><strong>Vogelfutter</strong> herstellen: Kokosfett + Haferflocken/W&uuml;rmer/Erdn&uuml;sse. 12,5 kg Streufutter &amp; Weichfutter f&uuml;r Amseln kaufen.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="no-results" id="noResults">Keine Ergebnisse f&uuml;r diese Suche.</p>
+
+<footer>Gartenkalender &mdash; Andreas Sander</footer>
+
+<script>
+  // Highlight current month
+  (function() {
+    var now = new Date();
+    var m = now.getMonth() + 1;
+    var el = document.querySelector('.m' + m + ' .month-header');
+    if (el) {
+      var badge = document.createElement('span');
+      badge.className = 'today-marker';
+      badge.textContent = 'AKTUELL';
+      el.appendChild(badge);
+    }
+  })();
+
+  // Search
+  (function() {
+    var input = document.getElementById('search');
+    var clearBtn = document.getElementById('clearBtn');
+    var noResults = document.getElementById('noResults');
+    var months = document.querySelectorAll('.month');
+
+    function doSearch() {
+      var query = input.value.trim().toLowerCase();
+      clearBtn.classList.toggle('visible', query.length > 0);
+
+      if (!query) {
+        months.forEach(function(month) {
+          month.classList.remove('hidden');
+          month.querySelectorAll('.task').forEach(function(t) {
+            t.classList.remove('dimmed');
+          });
+        });
+        noResults.style.display = 'none';
+        return;
+      }
+
+      var anyVisible = false;
+      months.forEach(function(month) {
+        var tasks = month.querySelectorAll('.task');
+        var monthName = month.querySelector('.month-header').textContent.toLowerCase();
+        var hasMatch = false;
+
+        tasks.forEach(function(task) {
+          var text = task.textContent.toLowerCase();
+          if (text.indexOf(query) !== -1 || monthName.indexOf(query) !== -1) {
+            task.classList.remove('dimmed');
+            hasMatch = true;
+          } else {
+            task.classList.add('dimmed');
+          }
+        });
+
+        if (hasMatch || monthName.indexOf(query) !== -1) {
+          month.classList.remove('hidden');
+          anyVisible = true;
+        } else {
+          month.classList.add('hidden');
+        }
+      });
+
+      noResults.style.display = anyVisible ? 'none' : 'block';
+    }
+
+    input.addEventListener('input', doSearch);
+    clearBtn.addEventListener('click', function() {
+      input.value = '';
+      doSearch();
+      input.focus();
+    });
+  })();
+</script>
+
+</body>
+</html>
